@@ -1,68 +1,78 @@
-# Naming devices not declared in our ACPI SSDT 8086
+# SSDT-8086 · Naming Intel PCI devices in macOS
 
-We can customize the values ​​not present in Ioreg named 8086 with names that are visible to devices not present on a Mac but present on our computer. The process is to create an SSDT named SSDT-8086 with all the devices present on our system but not recognized by a Mac. This is only a customization of the name present and visible in both Hackintool and Ioreg and does not affect the operation of our computer.
+Use an ACPI SSDT to give an Intel PCI device a readable label in IORegistry and Hackintool. This guide follows one example, a chipset thermal controller identified as `pci8086,a379`.
 
-![Captura de pantalla 2025-04-24 a las 14 41 34](https://github.com/user-attachments/assets/6a5cf0a1-9698-4de1-a928-5d2a01e6cc09)
+**Scope** — These properties describe the device. They do not install a driver or add hardware support. This repository is a guide and includes no ready-to-load AML file.
 
+![Intel PCI device entries before customization](https://github.com/user-attachments/assets/6a5cf0a1-9698-4de1-a928-5d2a01e6cc09)
 
-## EXAMPLE
+## 1. Identify the device
 
-![Captura de pantalla 2025-04-24 a las 14 54 14](https://github.com/user-attachments/assets/c4da1206-7479-45d8-a35a-0a61e9165bc3)
+Open **Hackintool → PCIe** and find the device you want to label. Record its PCI ID, bus, device number, function and PCI path. You can also check the path in **OpenCore Configurator → DeviceProperties**.
 
+![PCI device details for the thermal controller example](https://github.com/user-attachments/assets/c4da1206-7479-45d8-a35a-0a61e9165bc3)
 
-In the SSDT, we have the Device that we want to use, for example THTC, then we assign
+| Field | Example | Meaning |
+| --- | --- | --- |
+| PCI ID | `pci8086,a379` | Intel vendor ID and device ID |
+| PCI path | `PciRoot(0x0)/Pci(0x12,0x0)` | Device 0x12, function 0 on this root |
+| ACPI address | `0x00120000` | Device and function encoded in `_ADR` |
+| ACPI device name | `THTC` | Name used in this example |
+| Slot label | `Internal@0,18,0` | Decimal bus, device and function for this example |
 
-**"AAPL,slot-name",**
+**Why 18?** The PCI path uses hexadecimal. Device `0x12` is decimal `18`. A label ending in `0,31,0` would describe device `0x1F` under the same convention. The label is display text. Changing it does not change the PCI address.
 
-${\color{red}Internal@0,18,0",}$
+<details>
+<summary>View the original device and property screenshots</summary>
 
-**"model",**
+![Device identification reference](https://github.com/user-attachments/assets/c8f5c3d0-bffc-47c1-b4a8-c971fe6e1890)
 
-${\color{red}"Intel Corporation, Series Chipset PCH Thermal Controller",}$
+![Property values for the example device](https://github.com/user-attachments/assets/284aea0d-e1f4-4089-9ad8-1263ae92a07f)
 
-**"name",**
+</details>
 
-${\color{red}"Signal Processing Controller"
-,}$
+## 2. Check the ACPI address
 
-**"device_type",**
+Export the PCI information from Hackintool and open `pcidevices.dsl`. Search for the address under the correct parent bridge. For PCI devices, the upper 16 bits of `_ADR` hold the device number and the lower 16 bits hold the function number.
 
-${\color{red}"Signal Processing Controller
-",}$
+```asl
+Name (_ADR, 0x00120000)
+```
 
--------------------------------------------------------------------
+![Hackintool PCI export and ACPI address](https://github.com/user-attachments/assets/d520b978-2a8f-4d1c-be57-e2e957b577ba)
 
-pci8086,a379
+Check your firmware tables and enabled SSDTs before editing. If the device already exists under that parent, use its existing ACPI path. Avoid declaring a second device at the same address or adding a duplicate `_DSM` method. If you cannot confirm the target, stop here.
 
-Internal@0,31,0
+## 3. Set the display properties
 
-PciRoot(0x0)/Pci(0x12,0x0)
+In your SSDT source, locate the property package returned by the target device’s `_DSM` method. The example below shows the package for the property query only. It assumes you already have a working method that handles the supported-functions query separately.
 
-THTC
+```asl
+Return (Package ()
+{
+    "AAPL,slot-name", "Internal@0,18,0",
+    "model",          "Intel Corporation, Series Chipset PCH Thermal Controller",
+    "name",           "Signal Processing Controller",
+    "device_type",    "Signal Processing Controller"
+})
+```
 
-![Captura de pantalla 2025-04-24 a las 15 09 43](https://github.com/user-attachments/assets/c8f5c3d0-bffc-47c1-b4a8-c971fe6e1890)
+Replace the sample values with your own. If the package already contains other properties, preserve them and update matching keys in place. The snippet alone cannot be compiled as an SSDT.
 
-![Captura de pantalla 2025-04-24 a las 15 13 41](https://github.com/user-attachments/assets/284aea0d-e1f4-4089-9ad8-1263ae92a07f)
+![Example SSDT containing property packages for multiple devices](https://github.com/user-attachments/assets/ecd798c1-fdb0-4f6c-bf11-daa5233442df)
 
+## 4. Load and verify with OpenCore
 
+1. Back up your working EFI and keep a bootable recovery copy available. Test one device at a time.
+2. Save the complete table as `SSDT-8086.dsl`. With ACPICA’s iASL installed, run `iasl SSDT-8086.dsl` in the same directory. Resolve compilation errors and review warnings before continuing.
+3. Copy `SSDT-8086.aml` into `EFI/OC/ACPI/`. In `EFI/OC/config.plist`, add or update one entry under `ACPI → Add` with `Path` set to `SSDT-8086.aml` and `Enabled` set to `true`.
+4. Check the configuration with `ocvalidate` from your OpenCore release. Reboot using the test EFI.
+5. Find the same PCI path in IORegistryExplorer. Check the four properties against your source, then reopen Hackintool and inspect the PCIe entry.
 
+If the properties are missing, check the enabled entry, filename, parent bridge and `_ADR`. If the system fails to boot, start from the recovery copy and restore the working EFI.
 
-The values ​​can be extracted from PCIe Hackintool and also from OCC in Device Properties
+## References
 
-SSDT-8086.aml we can create a complete with all the values ​​not present in our Mac
-
-![Captura de pantalla 2025-04-24 a las 17 22 57](https://github.com/user-attachments/assets/ecd798c1-fdb0-4f6c-bf11-daa5233442df)
-
-
-## Hackintool ${\color{red} pcidevices.dsl,}$ PCIe extractor
- Name (_ADR, 0x00120000)  // _ADR: Address
-
-![Captura de pantalla 2025-04-24 a las 17 23 04](https://github.com/user-attachments/assets/d520b978-2a8f-4d1c-be57-e2e957b577ba)
-
-
- 
-## Activate the new name present in the SSDT “THTC”
-
-
-
-
+- [ACPI specification, section 6.1.1 — Device address](https://uefi.org/specs/ACPI/6.5/06_Device_Configuration.html#adr-address)
+- [Dortania — Compiling and decompiling ACPI tables](https://dortania.github.io/Getting-Started-With-ACPI/Universal/compile.html)
+- [OpenCore configuration manual](https://github.com/acidanthera/OpenCorePkg/blob/master/Docs/Configuration.pdf)
