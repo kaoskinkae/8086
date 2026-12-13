@@ -1,5 +1,9 @@
 # SSDT-8086 · Naming Intel PCI devices in macOS
 
+> **Original work and credits**
+>
+> **headkaze (Ben Baker)** develops [Hackintool](https://github.com/benbaker76/Hackintool), used to identify PCI devices in this example. **[Dortania](https://dortania.github.io/Getting-Started-With-ACPI/Manual/compile.html)** documents the ACPI compilation process. The device labels below are specific to this example.
+
 Use an ACPI SSDT to give an Intel PCI device a readable label in IORegistry and Hackintool. This guide follows one example, a chipset thermal controller identified as `pci8086,a379`.
 
 **Scope** — These properties describe the device. They do not install a driver or add hardware support. The compiled example is available in [SSDT-8086.aml.zip (8086)](https://github.com/kaoskinkae/8086/releases/tag/8086). Inspect its device paths before testing. The source fragment below illustrates only the property package.
@@ -74,5 +78,7 @@ If the properties are missing, check the enabled entry, filename, parent bridge 
 ## References
 
 - [ACPI specification, section 6.1.1 — Device address](https://uefi.org/specs/ACPI/6.5/06_Device_Configuration.html#adr-address)
-- [Dortania — Compiling and decompiling ACPI tables](https://dortania.github.io/Getting-Started-With-ACPI/Universal/compile.html)
+- [Dortania — Compiling and decompiling ACPI tables](https://dortania.github.io/Getting-Started-With-ACPI/Manual/compile.html)
 - [OpenCore configuration manual](https://github.com/acidanthera/OpenCorePkg/blob/master/Docs/Configuration.pdf)
+
+[Verify the ZIP checksum](https://github.com/kaoskinkae/kaoskinkae/blob/main/CHECKSUMS.md#8086) · [Creator directory](https://github.com/kaoskinkae/kaoskinkae/blob/main/CREDITS.md)
