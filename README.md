@@ -4,6 +4,8 @@
 >
 > **headkaze (Ben Baker)** develops [Hackintool](https://github.com/benbaker76/Hackintool), used to identify PCI devices in this example. **[Dortania](https://dortania.github.io/Getting-Started-With-ACPI/Manual/compile.html)** documents the ACPI compilation process. The device labels below are specific to this example.
 
+[![focus · Intel PCI](https://img.shields.io/badge/focus-Intel%20PCI-166b72?style=flat)](https://github.com/kaoskinkae/8086/releases) [![GitHub release downloads](https://img.shields.io/github/downloads/kaoskinkae/8086/total?label=downloads&color=385878)](https://github.com/kaoskinkae/8086/releases)
+
 Use an ACPI SSDT to give an Intel PCI device a readable label in IORegistry and Hackintool. This guide follows one example, a chipset thermal controller identified as `pci8086,a379`.
 
 **Scope** — These properties describe the device. They do not install a driver or add hardware support. The compiled example is available in [SSDT-8086.aml.zip (8086)](https://github.com/kaoskinkae/8086/releases/tag/8086). Inspect its device paths before testing. The source fragment below illustrates only the property package.
@@ -37,6 +39,8 @@ Open **Hackintool → PCIe** and find the device you want to label. Record its P
 
 ## 2. Check the ACPI address
 
+The archived table declares `\_SB.PCI0.THTC` and returns a Darwin-specific status. It uses a string for the slot name and buffers for the model, name and device type. The short package in section 3 illustrates the labels. Compare the actual property types when adapting it.
+
 Export the PCI information from Hackintool and open `pcidevices.dsl`. Search for the address under the correct parent bridge. For PCI devices, the upper 16 bits of `_ADR` hold the device number and the lower 16 bits hold the function number.
 
 ```asl
@@ -55,9 +59,9 @@ In your SSDT source, locate the property package returned by the target device�
 Return (Package ()
 {
     "AAPL,slot-name", "Internal@0,18,0",
-    "model",          "Intel Corporation, Series Chipset PCH Thermal Controller",
-    "name",           "Signal Processing Controller",
-    "device_type",    "Signal Processing Controller"
+    "model",          Buffer () { "Intel Corporation, Series Chipset PCH Thermal Controller" },
+    "name", Buffer () { "Signal Processing Controller" },
+    "device_type", Buffer () { "Signal Processing Controller" }
 })
 ```
 
