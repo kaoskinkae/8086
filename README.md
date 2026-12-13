@@ -2,7 +2,7 @@
 
 Use an ACPI SSDT to give an Intel PCI device a readable label in IORegistry and Hackintool. This guide follows one example, a chipset thermal controller identified as `pci8086,a379`.
 
-**Scope** — These properties describe the device. They do not install a driver or add hardware support. This repository is a guide and includes no ready-to-load AML file.
+**Scope** — These properties describe the device. They do not install a driver or add hardware support. The compiled example is available in [SSDT-8086.aml.zip (8086)](https://github.com/kaoskinkae/8086/releases/tag/8086). Inspect its device paths before testing. The source fragment below illustrates only the property package.
 
 ![Intel PCI device entries before customization](https://github.com/user-attachments/assets/6a5cf0a1-9698-4de1-a928-5d2a01e6cc09)
 
