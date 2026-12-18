@@ -25,6 +25,12 @@ Personalicé los nombres que muestra macOS para reconocer los dispositivos de mi
 
 ![Intel PCI device entries before customization](https://github.com/user-attachments/assets/6a5cf0a1-9698-4de1-a928-5d2a01e6cc09)
 
+## ¿Sirve para otros procesadores?
+
+El método se puede adaptar a otras plataformas Intel. El modelo de CPU por sí solo no determina la compatibilidad. Compara el chipset, la ruta del puente, la dirección y la función del dispositivo con los datos de tu placa. Incluso con el mismo procesador, el firmware puede declarar otros nombres ACPI.
+
+Para adaptarlo, empieza con un solo dispositivo identificado en tu equipo. Si cambia la ruta, adapta el código antes de compilar. Si el dispositivo no existe, omítelo. Para aportar otra configuración, [abre una incidencia](https://github.com/kaoskinkae/8086/issues/new) con CPU, placa, chipset, versión de macOS, ID PCI, ruta ACPI y resultado antes y después. Omite números de serie y UUID.
+
 ## 1. Identificar el dispositivo
 
 En **Hackintool → PCIe**, anota el ID, el bus, el dispositivo, la función y la ruta. En mi equipo el controlador térmico está en `PciRoot(0x0)/Pci(0x12,0x0)`. El número hexadecimal `0x12` equivale a 18 en decimal. De ahí sale la etiqueta `Internal@0,18,0`. Cambiar ese texto no modifica la dirección.
