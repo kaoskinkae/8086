@@ -1,0 +1,87 @@
+# SSDT-8086 · Cómo personalicé los nombres PCI de mi Coffee Lake
+
+[🇬🇧 English](README.md) · 🇪🇸 Castellano
+
+> **Créditos**  
+> **Ben Baker (headkaze)** desarrolla [Hackintool](https://github.com/benbaker76/Hackintool), que utilicé para identificar los dispositivos. **[Dortania](https://dortania.github.io/Getting-Started-With-ACPI/Manual/compile.html)** documenta cómo compilar las tablas ACPI.
+
+Personalicé los nombres que muestra macOS para reconocer los dispositivos de mi PC en IORegistry y Hackintool. Por ejemplo, ahora identifico `pci8086,a379` como controlador térmico del chipset. La SSDT conserva los identificadores PCI y no añade soporte de controladores.
+
+[Descargar el ejemplo original de THTC](https://github.com/kaoskinkae/8086/releases/download/8086/SSDT-8086.aml.zip) · [Ver el código editable](Source/SSDT-8086.dsl)
+
+## Qué veo en mi equipo
+
+| ACPI | ID PCI | Dirección PCI | Nombre abreviado en IORegistry |
+| --- | --- | --- | --- |
+| THTC | `8086:A379` | `00:12.0` | PCH Thermal Controller |
+| SRAM | `8086:A36F` | `00:14.2` | PCH Shared SRAM |
+| XSPI | `8086:A324` | `00:1F.5` | `pci8086,a324` |
+
+**El ZIP solo incluye THTC.** Al compilar el código con iASL 20200925 obtuve un AML idéntico al publicado. La tabla de mi equipo incluye también SRAM y XSPI.
+
+**XSPI sigue en estudio.** Aparece el identificador genérico, sin modelo ni ranura personalizados. Mi tabla indica `Internal@0,31,0`, aunque a la función 5 le corresponde `Internal@0,31,5`. Falta comprobar la causa.
+
+> **Antes de probar** — `8086` identifica a Intel. La tabla usa la ruta y la dirección ACPI sin comprobar el ID PCI. El método `_STA` devuelve `0x0F` para Darwin y cero en los demás casos. Evita cargar las dos tablas juntas porque ambas declaran THTC.
+
+![Intel PCI device entries before customization](https://github.com/user-attachments/assets/6a5cf0a1-9698-4de1-a928-5d2a01e6cc09)
+
+## 1. Identificar el dispositivo
+
+En **Hackintool → PCIe**, anota el ID, el bus, el dispositivo, la función y la ruta. En mi equipo el controlador térmico está en `PciRoot(0x0)/Pci(0x12,0x0)`. El número hexadecimal `0x12` equivale a 18 en decimal. De ahí sale la etiqueta `Internal@0,18,0`. Cambiar ese texto no modifica la dirección.
+
+![PCI device details for the thermal controller example](https://github.com/user-attachments/assets/c4da1206-7479-45d8-a35a-0a61e9165bc3)
+
+<details>
+<summary>Ver las capturas de identificación y propiedades</summary>
+
+![Device identification reference](https://github.com/user-attachments/assets/c8f5c3d0-bffc-47c1-b4a8-c971fe6e1890)
+
+![Property values for the example device](https://github.com/user-attachments/assets/284aea0d-e1f4-4089-9ad8-1263ae92a07f)
+
+</details>
+
+## 2. Comprobar la dirección ACPI
+
+Exporta los datos PCI desde Hackintool y abre `pcidevices.dsl`. Busca el dispositivo bajo el puente correcto. En `_ADR` los 16 bits superiores indican el dispositivo y los inferiores la función. Para `\_SB.PCI0.THTC` el valor es `0x00120000`.
+
+![Hackintool PCI export and ACPI address](https://github.com/user-attachments/assets/d520b978-2a8f-4d1c-be57-e2e957b577ba)
+
+Revisa las tablas del firmware y las SSDT activas. Si ya existe el dispositivo, respeta su ruta. Evita duplicar la dirección o el método `_DSM`. Si tienes dudas sobre la ruta, detente aquí.
+
+## 3. Personalizar las propiedades
+
+En el [código completo](Source/SSDT-8086.dsl), localiza el paquete que devuelve `_DSM`. Conserva las demás propiedades y modifica solo las claves que correspondan. Este fragmento ilustra el paquete y requiere el resto de la tabla para compilar.
+
+```asl
+Return (Package ()
+{
+    "AAPL,slot-name", "Internal@0,18,0",
+    "model",          Buffer () { "Intel Corporation, Series Chipset PCH Thermal Controller" },
+    "name", Buffer () { "Signal Processing Controller" },
+    "device_type", Buffer () { "Signal Processing Controller" }
+})
+```
+
+La siguiente captura muestra la personalización ampliada de mi equipo.
+
+![Example SSDT containing property packages for multiple devices](https://github.com/user-attachments/assets/ecd798c1-fdb0-4f6c-bf11-daa5233442df)
+
+## 4. Probar con OpenCore
+
+1. Guarda una copia de tu EFI que permita arrancar. Prueba un dispositivo cada vez en una EFI de prueba.
+2. En la carpeta del código completo, ejecuta `iasl SSDT-8086.dsl`. Resuelve los errores y revisa los avisos.
+3. Copia `SSDT-8086.aml` a `EFI/OC/ACPI/`. En `EFI/OC/config.plist`, comprueba que haya una sola entrada en `ACPI → Add` con `Path` igual a `SSDT-8086.aml` y `Enabled` en `true`.
+4. Valida con el `ocvalidate` de tu versión de OpenCore y arranca con la EFI de prueba.
+5. Comprueba las cuatro propiedades en la misma ruta de IORegistryExplorer y vuelve a abrir Hackintool.
+
+Si faltan propiedades, revisa el nombre del archivo, la entrada activa, el puente y `_ADR`. Si no arranca, recupera la EFI anterior desde la copia de seguridad.
+
+## Referencias
+
+- [ACPI specification, section 6.1.1 — Device address](https://uefi.org/specs/ACPI/6.5/06_Device_Configuration.html#adr-address)
+- [Dortania — Compiling and decompiling ACPI tables](https://dortania.github.io/Getting-Started-With-ACPI/Manual/compile.html)
+- [OpenCore configuration manual](https://github.com/acidanthera/OpenCorePkg/blob/master/Docs/Configuration.pdf)
+
+[Verificar la suma de comprobación del ZIP](https://github.com/kaoskinkae/kaoskinkae/blob/main/CHECKSUMS.md#8086) · [Directorio de autores](https://github.com/kaoskinkae/kaoskinkae/blob/main/CREDITS.md)
+
+[![GitHub · kaoskinkae | YouTube · Hackintosh España — More than a club...](https://raw.githubusercontent.com/kaoskinkae/kaoskinkae/main/assets/signature.svg)](https://www.youtube.com/channel/UC9ZWGmlQehkUruNIhNRYwBw)
