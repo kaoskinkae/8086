@@ -1,4 +1,6 @@
-# SSDT-8086 · Naming Intel PCI devices in macOS
+# SSDT-8086 · My Coffee Lake PCI labels
+
+🇬🇧 English · [🇪🇸 Castellano](README.es.md)
 
 > **Original work and credits**
 >
@@ -6,11 +8,31 @@
 
 [![focus · Intel PCI](https://img.shields.io/badge/focus-Intel%20PCI-166b72?style=flat)](https://github.com/kaoskinkae/8086/releases) [![GitHub release downloads](https://img.shields.io/github/downloads/kaoskinkae/8086/total?label=downloads&color=385878)](https://github.com/kaoskinkae/8086/releases)
 
-Use an ACPI SSDT to give an Intel PCI device a readable label in IORegistry and Hackintool. This guide follows one example, a chipset thermal controller identified as `pci8086,a379`.
+I customized how macOS displays Intel devices on my Coffee Lake PC so I could recognize them in IORegistry and Hackintool. For example, `pci8086,a379` now has a readable thermal controller label. The SSDT leaves PCI IDs unchanged and adds no driver support.
 
-**Scope** — These properties describe the device. They do not install a driver or add hardware support. The compiled example is available in [SSDT-8086.aml.zip (8086)](https://github.com/kaoskinkae/8086/releases/tag/8086). Inspect its device paths before testing. The source fragment below illustrates only the property package.
+[Download the original THTC example](https://github.com/kaoskinkae/8086/releases/download/8086/SSDT-8086.aml.zip) · [View editable source](Source/SSDT-8086.dsl)
+
+## What I see on my PC
+
+| ACPI | PCI ID | PCI address | IORegistry label (shortened) |
+| --- | --- | --- | --- |
+| THTC | `8086:A379` | `00:12.0` | PCH Thermal Controller |
+| SRAM | `8086:A36F` | `00:14.2` | PCH Shared SRAM |
+| XSPI | `8086:A324` | `00:1F.5` | `pci8086,a324` |
+
+**The ZIP covers THTC only.** Recompiling the source with iASL 20200925 reproduced the archived AML byte for byte. My separate three-device table also defines SRAM and XSPI. The screenshot showing several devices illustrates that setup.
+
+**XSPI is still under review.** IORegistry shows the generic identifier without a custom model or slot. My table says `Internal@0,31,0` but function 5 calls for `Internal@0,31,5`. The cause remains unconfirmed.
+
+> **Before testing** — `8086` identifies Intel. The table targets an ACPI path and address without checking PCI IDs. Its `_STA` returns `0x0F` for Darwin and zero otherwise. Check your own firmware first. Never load both tables together because they define the same THTC device.
 
 ![Intel PCI device entries before customization](https://github.com/user-attachments/assets/6a5cf0a1-9698-4de1-a928-5d2a01e6cc09)
+
+## Can I adapt this to another CPU?
+
+The method can be adapted to other Intel platforms. CPU model alone cannot establish compatibility. Compare the chipset, parent bridge, device address and function against your own board. Even boards with the same CPU can use different ACPI names.
+
+Start with one device you can identify. Adapt the source if the path differs and omit absent devices. To share another configuration, [open an issue](https://github.com/kaoskinkae/8086/issues/new) with your CPU, board, chipset, macOS version, PCI ID, ACPI path and before/after results. Leave out serial numbers and UUIDs.
 
 ## 1. Identify the device
 
