@@ -1,6 +1,6 @@
 # SSDT-8086 · Cómo personalicé los nombres PCI de mi Coffee Lake
 
-> **[Prueba para Z390 UD · SSDT-8086-Z390.zip](https://raw.githubusercontent.com/kaoskinkae/8086/main/Testing/Z390/SSDT-8086-Z390.zip)** — Incluye THTC, SRAM y XSPI. Corrige la ranura de XSPI a Internal@0,31,5 y el tamaño del paquete. Comprueba las rutas ACPI y sustituye la tabla anterior. No cargues ambas. Arranque sin verificar. Prueba primero en una EFI USB y conserva una copia funcional. [SHA-256](Testing/Z390/SHA256SUMS)
+> **[Prueba para Z390 UD · SSDT-8086-Z390.zip](https://raw.githubusercontent.com/kaoskinkae/8086/main/Testing/Z390/SSDT-8086-Z390.zip)** — Incluye THTC, SRAM y XSPI. Corrige la ranura de XSPI a Internal@0,31,5 y el tamaño del paquete. Comprueba las rutas ACPI y sustituye la tabla anterior. No cargues ambas. Arranque verificado en una Gigabyte Z390 UD con macOS Tahoe. Prueba primero en una EFI USB y conserva una copia funcional. [SHA-256](Testing/Z390/SHA256SUMS)
 
 [🇬🇧 English](README.md) · 🇪🇸 Castellano
 
@@ -17,7 +17,7 @@ Personalicé los nombres que muestra macOS para reconocer los dispositivos de mi
 | --- | --- | --- | --- |
 | THTC | `8086:A379` | `00:12.0` | PCH Thermal Controller |
 | SRAM | `8086:A36F` | `00:14.2` | PCH Shared SRAM |
-| XSPI | `8086:A324` | `00:1F.5` | `pci8086,a324` |
+| XSPI | `8086:A324` | `00:1F.5` | PCH SPI Controller |
 
 ## Novedades de la tabla Z390 UD · revisión 1
 
@@ -27,7 +27,7 @@ En la tabla anterior, XSPI aparecía como `pci8086,a324`. La revisión mantiene 
 
 El paquete de XSPI declaraba diez elementos para cuatro pares de propiedades. Ahora iASL calcula los tamaños de paquetes y búferes. Los tres métodos `_DSM` devuelven las propiedades para la función 1 y un búfer nulo de un byte para funciones no admitidas.
 
-**Verificación** · iASL 20200925 compiló sin errores ni avisos. Al desensamblar el AML se confirmaron los tres paquetes de ocho elementos. Falta probar el arranque y comprobar si Tahoe muestra la nueva etiqueta. Tras arrancar, ejecuta `ioreg -r -n XSPI -d 1 -l` y compara `model`, `device_type` y `AAPL,slot-name` con Información del Sistema → PCI.
+**Verificación** · iASL 20200925 compiló sin errores ni avisos. Al desensamblar el AML se confirmaron los tres paquetes de ocho elementos. Tras el arranque, Información del Sistema → PCI mostró THTC, SRAM y XSPI en las ranuras `Internal@0,18,0`, `Internal@0,20,2` e `Internal@0,31,5`, respectivamente. En los tres casos figuraba «No» en «Driver instalado». La tabla solo añade etiquetas. Tras arrancar, ejecuta `ioreg -r -n XSPI -d 1 -l` y compara `model`, `device_type` y `AAPL,slot-name` con Información del Sistema → PCI.
 
 > **Antes de probar** — `8086` identifica a Intel. La tabla usa la ruta y la dirección ACPI sin comprobar el ID PCI. El método `_STA` devuelve `0x0F` para Darwin y cero en los demás casos. Evita cargar las dos tablas juntas porque ambas declaran THTC.
 

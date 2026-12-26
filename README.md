@@ -1,6 +1,6 @@
 # SSDT-8086 · My Coffee Lake PCI labels
 
-> **[Z390 UD test build · SSDT-8086-Z390.zip](https://raw.githubusercontent.com/kaoskinkae/8086/main/Testing/Z390/SSDT-8086-Z390.zip)** — Includes THTC, SRAM and XSPI. Fixes the XSPI slot to Internal@0,31,5 and the package size. Check ACPI paths and replace the old table. Never load both. Boot unverified. Test on a USB EFI first and keep a working backup. [SHA-256](Testing/Z390/SHA256SUMS)
+> **[Z390 UD test build · SSDT-8086-Z390.zip](https://raw.githubusercontent.com/kaoskinkae/8086/main/Testing/Z390/SSDT-8086-Z390.zip)** — Includes THTC, SRAM and XSPI. Fixes the XSPI slot to Internal@0,31,5 and the package size. Check ACPI paths and replace the old table. Never load both. Boot verified on one Gigabyte Z390 UD running macOS Tahoe. Test on a USB EFI first and keep a working backup. [SHA-256](Testing/Z390/SHA256SUMS)
 
 🇬🇧 English · [🇪🇸 Castellano](README.es.md)
 
@@ -20,7 +20,7 @@ I customized how macOS displays Intel devices on my Coffee Lake PC so I could re
 | --- | --- | --- | --- |
 | THTC | `8086:A379` | `00:12.0` | PCH Thermal Controller |
 | SRAM | `8086:A36F` | `00:14.2` | PCH Shared SRAM |
-| XSPI | `8086:A324` | `00:1F.5` | `pci8086,a324` |
+| XSPI | `8086:A324` | `00:1F.5` | PCH SPI Controller |
 
 ## Z390 UD changes · revision 1
 
@@ -30,7 +30,7 @@ With the previous table, IORegistry showed XSPI as `pci8086,a324`. This revision
 
 The XSPI package declared ten elements for four property pairs. iASL now calculates package and buffer sizes. All three `_DSM` methods return properties for function 1 and a single zero byte in a buffer for unsupported functions.
 
-**Verification** · iASL 20200925 compiled the table without errors or warnings. Disassembly confirmed three eight-element packages. Boot and label visibility on Tahoe remain unverified. After boot, run `ioreg -r -n XSPI -d 1 -l` and compare `model`, `device_type` and `AAPL,slot-name` with System Information → PCI.
+**Verification** · iASL 20200925 compiled the table without errors or warnings. Disassembly confirmed three eight-element packages. After boot, System Information → PCI displayed THTC, SRAM and XSPI in slots `Internal@0,18,0`, `Internal@0,20,2` and `Internal@0,31,5`, respectively. The three entries showed “Driver Installed: No”. These labels provide identification only. After boot, run `ioreg -r -n XSPI -d 1 -l` and compare `model`, `device_type` and `AAPL,slot-name` with System Information → PCI.
 
 > **Before testing** — `8086` identifies Intel. The table targets an ACPI path and address without checking PCI IDs. Its `_STA` returns `0x0F` for Darwin and zero otherwise. Check your own firmware first. Never load both tables together because they define the same THTC device.
 
