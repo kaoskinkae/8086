@@ -1,5 +1,7 @@
 # SSDT-8086 · Cómo personalicé los nombres PCI de mi Coffee Lake
 
+> **[Prueba para Z390 UD · SSDT-8086-Z390.zip](https://raw.githubusercontent.com/kaoskinkae/8086/main/Testing/Z390/SSDT-8086-Z390.zip)** — Incluye THTC, SRAM y XSPI. Corrige la ranura de XSPI a Internal@0,31,5 y el tamaño del paquete. Comprueba las rutas ACPI y sustituye la tabla anterior. No cargues ambas. Arranque sin verificar. Prueba primero en una EFI USB y conserva una copia funcional. [SHA-256](Testing/Z390/SHA256SUMS)
+
 [🇬🇧 English](README.md) · 🇪🇸 Castellano
 
 > **Créditos**  

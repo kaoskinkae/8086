@@ -1,5 +1,7 @@
 # SSDT-8086 · My Coffee Lake PCI labels
 
+> **[Z390 UD test build · SSDT-8086-Z390.zip](https://raw.githubusercontent.com/kaoskinkae/8086/main/Testing/Z390/SSDT-8086-Z390.zip)** — Includes THTC, SRAM and XSPI. Fixes the XSPI slot to Internal@0,31,5 and the package size. Check ACPI paths and replace the old table. Never load both. Boot unverified. Test on a USB EFI first and keep a working backup. [SHA-256](Testing/Z390/SHA256SUMS)
+
 🇬🇧 English · [🇪🇸 Castellano](README.es.md)
 
 > **Original work and credits**
