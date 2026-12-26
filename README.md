@@ -22,9 +22,15 @@ I customized how macOS displays Intel devices on my Coffee Lake PC so I could re
 | SRAM | `8086:A36F` | `00:14.2` | PCH Shared SRAM |
 | XSPI | `8086:A324` | `00:1F.5` | `pci8086,a324` |
 
-**The ZIP covers THTC only.** Recompiling the source with iASL 20200925 reproduced the archived AML byte for byte. My separate three-device table also defines SRAM and XSPI. The screenshot showing several devices illustrates that setup.
+## Z390 UD changes · revision 1
 
-**XSPI is still under review.** IORegistry shows the generic identifier without a custom model or slot. My table says `Internal@0,31,0` but function 5 calls for `Internal@0,31,5`. The cause remains unconfirmed.
+The [test table](Testing/Z390/SSDT-8086.dsl) covers THTC, SRAM and XSPI. The original ZIP above covers THTC only.
+
+With the previous table, IORegistry showed XSPI as `pci8086,a324`. This revision keeps ACPI address `0x001F0005` and corrects the slot label to `Internal@0,31,5`. Function 0 belongs to LPCB. The [AmbientLED kext](https://github.com/kaoskinkae/AmbientLED/tree/main/Testing/0.5.1) labels that bridge separately. The SSDT works independently of the kext.
+
+The XSPI package declared ten elements for four property pairs. iASL now calculates package and buffer sizes. All three `_DSM` methods return properties for function 1 and a single zero byte in a buffer for unsupported functions.
+
+**Verification** · iASL 20200925 compiled the table without errors or warnings. Disassembly confirmed three eight-element packages. Boot and label visibility on Tahoe remain unverified. After boot, run `ioreg -r -n XSPI -d 1 -l` and compare `model`, `device_type` and `AAPL,slot-name` with System Information → PCI.
 
 > **Before testing** — `8086` identifies Intel. The table targets an ACPI path and address without checking PCI IDs. Its `_STA` returns `0x0F` for Darwin and zero otherwise. Check your own firmware first. Never load both tables together because they define the same THTC device.
 
@@ -109,6 +115,6 @@ If the properties are missing, check the enabled entry, filename, parent bridge 
 - [Dortania — Compiling and decompiling ACPI tables](https://dortania.github.io/Getting-Started-With-ACPI/Manual/compile.html)
 - [OpenCore configuration manual](https://github.com/acidanthera/OpenCorePkg/blob/master/Docs/Configuration.pdf)
 
-[Verify the ZIP checksum](https://github.com/kaoskinkae/kaoskinkae/blob/main/CHECKSUMS.md#8086) · [Creator directory](https://github.com/kaoskinkae/kaoskinkae/blob/main/CREDITS.md)
+[Verify the original ZIP checksum](https://github.com/kaoskinkae/kaoskinkae/blob/main/CHECKSUMS.md#8086) · [Creator directory](https://github.com/kaoskinkae/kaoskinkae/blob/main/CREDITS.md)
 
 [![GitHub · kaoskinkae | YouTube · Hackintosh España — More than a club...](https://raw.githubusercontent.com/kaoskinkae/kaoskinkae/main/assets/signature.svg)](https://www.youtube.com/channel/UC9ZWGmlQehkUruNIhNRYwBw)

@@ -19,9 +19,15 @@ Personalicé los nombres que muestra macOS para reconocer los dispositivos de mi
 | SRAM | `8086:A36F` | `00:14.2` | PCH Shared SRAM |
 | XSPI | `8086:A324` | `00:1F.5` | `pci8086,a324` |
 
-**El ZIP solo incluye THTC.** Al compilar el código con iASL 20200925 obtuve un AML idéntico al publicado. La tabla de mi equipo incluye también SRAM y XSPI.
+## Novedades de la tabla Z390 UD · revisión 1
 
-**XSPI sigue en estudio.** Aparece el identificador genérico, sin modelo ni ranura personalizados. Mi tabla indica `Internal@0,31,0`, aunque a la función 5 le corresponde `Internal@0,31,5`. Falta comprobar la causa.
+La [tabla de prueba](Testing/Z390/SSDT-8086.dsl) incluye THTC, SRAM y XSPI. El ZIP original de la sección anterior solo incluye THTC.
+
+En la tabla anterior, XSPI aparecía como `pci8086,a324`. La revisión mantiene su dirección ACPI `0x001F0005` y corrige la etiqueta a `Internal@0,31,5`. La función 0 pertenece a LPCB. El [kext de AmbientLED](https://github.com/kaoskinkae/AmbientLED/tree/main/Testing/0.5.1) identifica ese puente por separado. Esta tabla no requiere el kext.
+
+El paquete de XSPI declaraba diez elementos para cuatro pares de propiedades. Ahora iASL calcula los tamaños de paquetes y búferes. Los tres métodos `_DSM` devuelven las propiedades para la función 1 y un búfer nulo de un byte para funciones no admitidas.
+
+**Verificación** · iASL 20200925 compiló sin errores ni avisos. Al desensamblar el AML se confirmaron los tres paquetes de ocho elementos. Falta probar el arranque y comprobar si Tahoe muestra la nueva etiqueta. Tras arrancar, ejecuta `ioreg -r -n XSPI -d 1 -l` y compara `model`, `device_type` y `AAPL,slot-name` con Información del Sistema → PCI.
 
 > **Antes de probar** — `8086` identifica a Intel. La tabla usa la ruta y la dirección ACPI sin comprobar el ID PCI. El método `_STA` devuelve `0x0F` para Darwin y cero en los demás casos. Evita cargar las dos tablas juntas porque ambas declaran THTC.
 
@@ -90,6 +96,6 @@ Si faltan propiedades, revisa el nombre del archivo, la entrada activa, el puent
 - [Dortania — Compiling and decompiling ACPI tables](https://dortania.github.io/Getting-Started-With-ACPI/Manual/compile.html)
 - [OpenCore configuration manual](https://github.com/acidanthera/OpenCorePkg/blob/master/Docs/Configuration.pdf)
 
-[Verificar la suma de comprobación del ZIP](https://github.com/kaoskinkae/kaoskinkae/blob/main/CHECKSUMS.md#8086) · [Directorio de autores](https://github.com/kaoskinkae/kaoskinkae/blob/main/CREDITS.md)
+[Verificar la suma de comprobación del ZIP original](https://github.com/kaoskinkae/kaoskinkae/blob/main/CHECKSUMS.md#8086) · [Directorio de autores](https://github.com/kaoskinkae/kaoskinkae/blob/main/CREDITS.md)
 
 [![GitHub · kaoskinkae | YouTube · Hackintosh España — More than a club...](https://raw.githubusercontent.com/kaoskinkae/kaoskinkae/main/assets/signature.svg)](https://www.youtube.com/channel/UC9ZWGmlQehkUruNIhNRYwBw)
